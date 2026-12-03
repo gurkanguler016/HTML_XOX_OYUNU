@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon XOX</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, sans-serif;
+            user-select: none
+        }
+
+        body {
+            background: radial-gradient(circle at top, #1e293b, #090d16);
+            color: #f8fafc;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden
+        }
+
+        #confetti {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 10
+        }
+
+        .box {
+            background: rgba(30, 41, 59, .75);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, .1);
+            border-radius: 22px;
+            padding: 24px;
+            width: 92%;
+            max-width: 380px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, .6)
+        }
+
+        h1 {
+            font-size: 2rem;
+            letter-spacing: 3px;
+            margin-bottom: 14px;
+            background: linear-gradient(90deg, #38bdf8, #c084fc, #f43f5e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent
+        }
+
+        .modes,
+        .actions {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px
+        }
+
+        .modes {
+            background: rgba(15, 23, 42, .6);
+            padding: 5px;
+            border-radius: 12px
+        }
+
+        button {
+            flex: 1;
+            border: none;
+            border-radius: 10px;
+            padding: 9px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: .2s
+        }
+
+        .m-btn {
+            background: transparent;
+            color: #94a3b8;
+            font-size: .82rem
+        }
+
+        .m-btn.active {
+            background: #334155;
+            color: #fff
+        }
+
+        .scores {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 16px
+        }
+
+        .sc {
+            background: rgba(15, 23, 42, .5);
+            padding: 8px;
+            border-radius: 12px;
+            border: 1px solid transparent;
+            transition: .2s
+        }
+
+        .sc.on-x {
+            border-color: #38bdf8;
+            box-shadow: 0 0 12px rgba(56, 189, 248, .25)
+        }
+
+        .sc.on-o {
+            border-color: #f43f5e;
+            box-shadow: 0 0 12px rgba(244, 63, 94, .25)
+        }
+
+        .sc small {
+            font-size: .7rem;
+            color: #94a3b8;
+            display: block
+        }
+
+        .sc b {
+            font-size: 1.3rem
+        }
+
+        .cx {
+            color: #38bdf8
+        }
+
+        .co {
+            color: #f43f5e
+        }
+
+        #status {
+            font-size: 1.05rem;
+            font-weight: 700;
+            margin-bottom: 14px
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 18px
+        }
+
+        .cell {
+            aspect-ratio: 1;
+            background: rgba(15, 23, 42, .8);
+            border: 2px solid rgba(255, 255, 255, .08);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: .2s
+        }
+
+        .cell:hover:not(.taken) {
+            background: #334155;
+            transform: scale(1.03)
+        }
+
+        .cell span {
+            animation: pop .3s cubic-bezier(.18, .89, .32, 1.28)
+        }
+
+        .cell.x span {
+            color: #38bdf8;
+            text-shadow: 0 0 18px rgba(56, 189, 248, .7)
+        }
+
+        .cell.o span {
+            color: #f43f5e;
+            text-shadow: 0 0 18px rgba(244, 63, 94, .7)
+        }
+
+        .cell.win {
+            background: rgba(16, 185, 129, .2);
+            border-color: #10b981;
+            box-shadow: 0 0 20px rgba(16, 185, 129, .6);
+            animation: pulse .8s infinite alternate
+        }
+
+        .cell.win span {
+            color: #fff
+        }
+
+        .shake {
+            animation: shake .4s
+        }
+
+        .btn-new {
+            background: linear-gradient(135deg, #38bdf8, #818cf8);
+            color: #0f172a
+        }
+
+        .btn-rst {
+            background: rgba(255, 255, 255, .1);
+            color: #cbd5e1
+        }
+
+        @keyframes pop {
+            0% {
+                transform: scale(0) rotate(-20deg)
+            }
+
+            100% {
+                transform: scale(1)
+            }
+        }
+
+        @keyframes pulse {
+            to {
+                transform: scale(1.05)
+            }
+        }
+
+        @keyframes shake {
+            25% {
+                transform: translateX(-7px)
+            }
+
+            75% {
+                transform: translateX(7px)
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <canvas id="confetti"></canvas>
+    <div class="box">
+        <h1>NEON XOX</h1>
+        <div class="modes">
+            <button class="m-btn active" onclick="setMode('pvp',this)">2 Kişilik</button>
+            <button class="m-btn" onclick="setMode('easy',this)">AI Kolay</button>
+            <button class="m-btn" onclick="setMode('hard',this)">AI Zor</button>
+        </div>
+        <div class="scores">
+            <div class="sc on-x" id="bx"><small>OYUNCU X</small><b class="cx" id="sx">0</b></div>
+            <div class="sc"><small>BERABERE</small><b id="sd">0</b></div>
+            <div class="sc" id="bo"><small id="lo">OYUNCU O</small><b class="co" id="so">0</b></div>
+        </div>
+        <div id="status">Sıra: <span class="cx">X</span></div>
+        <div class="board" id="board"></div>
+        <div class="actions">
+            <button class="btn-new" onclick="init()">Yeni Tur</button>
+            <button class="btn-rst" onclick="resetAll()">Sıfırla</button>
+        </div>
+    </div>
+
+    <script>
+        const boardEl = document.getElementById('board'), statusEl = document.getElementById('status'), canvas = document.getElementById('confetti'), ctx = canvas.getContext('2d');
+        const wins = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+        let board, turn, active, mode = 'pvp', scores = {X: 0, O: 0, D: 0}, parts = [], anim;
+        const ac = new (window.AudioContext || window.webkitAudioContext)();
+
+        function beep(f1, f2, t = 'sine', d = .12) {
+            if (ac.state === 'suspended') ac.resume();
+            const o = ac.createOscillator(), g = ac.createGain();
+            o.type = t; o.frequency.setValueAtTime(f1, ac.currentTime);
+            o.frequency.exponentialRampToValueAtTime(f2, ac.currentTime + d);
+            g.gain.setValueAtTime(.15, ac.currentTime); g.gain.exponentialRampToValueAtTime(.01, ac.currentTime + d);
+            o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
+        }
+
+        function init() {
+            board = Array(9).fill(''); turn = 'X'; active = true;
+            boardEl.innerHTML = board.map((_, i) => `<div class="cell" onclick="play(${i})"></div>`).join('');
+            cancelAnimationFrame(anim); ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ui();
+        }
+
+        function play(i) {
+            if (!active || board[i] || (mode !== 'pvp' && turn === 'O')) return;
+            move(i, turn);
+            if (active && mode !== 'pvp' && turn === 'O') setTimeout(ai, 350);
+        }
+
+        function move(i, p) {
+            board[i] = p;
+            const c = boardEl.children[i];
+            c.classList.add('taken', p.toLowerCase());
+            c.innerHTML = `<span>${p}</span>`;
+            p === 'X' ? beep(520, 780) : beep(420, 280, 'triangle');
+            const win = wins.find(([a, b, c]) => board[a] && board[a] === board[b] && board[a] === board[c]);
+            if (win) {
+                active = false; win.forEach(idx => boardEl.children[idx].classList.add('win'));
+                scores[p]++; updateScores();
+                statusEl.innerHTML = `Kazanan: <span class="c${p.toLowerCase()}">${p}</span> 🎉`;
+                beep(523, 1046, 'triangle', .35); confetti();
+            } else if (!board.includes('')) {
+                active = false; scores.D++; updateScores();
+                statusEl.textContent = 'Berabere! 🤝';
+                boardEl.classList.add('shake'); beep(200, 120, 'sawtooth', .25);
+                setTimeout(() => boardEl.classList.remove('shake'), 400);
+            } else {turn = turn === 'X' ? 'O' : 'X'; ui();}
+        }
+
+        function ui() {
+            statusEl.innerHTML = `Sıra: <span class="c${turn.toLowerCase()}">${turn}</span>`;
+            document.getElementById('bx').classList.toggle('on-x', turn === 'X');
+            document.getElementById('bo').classList.toggle('on-o', turn === 'O');
+        }
+
+        function ai() {
+            if (!active) return;
+            const emp = board.map((v, i) => v === '' ? i : null).filter(v => v !== null);
+            const idx = mode === 'easy' ? emp[Math.floor(Math.random() * emp.length)] : bestMove();
+            move(idx, 'O');
+        }
+
+        function bestMove() {
+            let best = -99, m;
+            for (let i = 0; i < 9; i++)if (!board[i]) {board[i] = 'O'; let s = minimax(board, false); board[i] = ''; if (s > best) {best = s; m = i;} }
+            return m;
+        }
+
+        function minimax(b, isMax) {
+            for (let [x, y, z] of wins) if (b[x] && b[x] === b[y] && b[x] === b[z]) return b[x] === 'O' ? 10 : -10;
+            if (!b.includes('')) return 0;
+            let best = isMax ? -99 : 99;
+            for (let i = 0; i < 9; i++)if (!b[i]) {b[i] = isMax ? 'O' : 'X'; let s = minimax(b, !isMax); b[i] = ''; best = isMax ? Math.max(best, s) : Math.min(best, s);}
+            return best;
+        }
+
+        function setMode(m, el) {
+            mode = m; document.querySelectorAll('.m-btn').forEach(b => b.classList.remove('active')); el.classList.add('active');
+            document.getElementById('lo').textContent = m === 'pvp' ? 'OYUNCU O' : 'YAPAY ZEKA';
+            resetAll();
+        }
+
+        function updateScores() {sx.textContent = scores.X; so.textContent = scores.O; sd.textContent = scores.D;}
+        function resetAll() {scores = {X: 0, O: 0, D: 0}; updateScores(); init();}
+
+        function confetti() {
+            canvas.width = innerWidth; canvas.height = innerHeight;
+            parts = Array.from({length: 80}, () => ({x: canvas.width / 2, y: canvas.height / 2, vx: (Math.random() - .5) * 15, vy: (Math.random() - .7) * 15, c: ['#38bdf8', '#f43f5e', '#10b981', '#facc15'][Math.floor(Math.random() * 4)], a: 1}));
+            (function loop() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                parts.forEach((p, i) => {p.x += p.vx; p.y += p.vy; p.vy += .35; p.a -= .015; ctx.globalAlpha = Math.max(0, p.a); ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, 7, 7); if (p.a <= 0) parts.splice(i, 1);});
+                if (parts.length) anim = requestAnimationFrame(loop);
+            })();
+        }
+        init();
+    </script>
+</body>
+
+</html>
